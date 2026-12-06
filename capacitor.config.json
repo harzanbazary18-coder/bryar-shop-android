@@ -1,0 +1,11 @@
+
+{
+  "appId": "com.bryar.europeanshop",
+  "appName": "شوشەواتی ئەورووپی بڕیار",
+  "webDir": ".",
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}
