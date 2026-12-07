@@ -45,44 +45,43 @@ jobs:
 
       - name: Create Shop App Icon
         run: |
-          test -f  file_000000003e0c81f4bac494e4d90087fa.png
-           python - <<'PY'
+          python - <<'PY'
           from PIL import Image
           from pathlib import Path
-logo = Image.open("file_000000003e0c81f4bac494e4d90087fa.png").convert("RGBA")  sizes = {
+
+          logo_path = "file_000000003e0c81f4bac494e4d90087fa.png"
+
+          if not Path(logo_path).is_file():
+              raise FileNotFoundError("Shop logo image not found")
+
+          logo = Image.open(logo_path).convert("RGBA")
+
+          sizes = {
               "mipmap-mdpi": 48,
               "mipmap-hdpi": 72,
               "mipmap-xhdpi": 96,
               "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192}
-          def make_icon(size, padding):
+              "mipmap-xxxhdpi": 192
+          }
+
+          res = Path("android/app/src/main/res")
+
+          def make_icon(size, scale):
               canvas = Image.new("RGBA", (size, size), (23, 48, 75, 255))
               img = logo.copy()
-              img.thumbnail((int(size * padding), int(size * padding)), Image.Resampling.LANCZOS)
+              img.thumbnail((int(size * scale), int(size * scale)), Image.Resampling.LANCZOS)
               x = (size - img.width) // 2
               y = (size - img.height) // 2
               canvas.alpha_composite(img, (x, y))
               return canvas
 
-          res = Path("android/app/src/main/res")
-
           for folder, size in sizes.items():
               target = res / folder
               target.mkdir(parents=True, exist_ok=True)
+
               make_icon(size, 0.88).save(target / "ic_launcher.png")
               make_icon(size, 0.88).save(target / "ic_launcher_round.png")
-
-          foreground_sizes = {
-              "mipmap-mdpi": 108,
-              "mipmap-hdpi": 162,
-              "mipmap-xhdpi": 216,
-              "mipmap-xxhdpi": 324,
-              "mipmap-xxxhdpi": 432
-          }
-
-          for folder, size in foreground_sizes.items():
-              target = res / folder
-              make_icon(size, 0.72).save(target / "ic_launcher_foreground.png")
+              make_icon(size * 2, 0.72).save(target / "ic_launcher_foreground.png")
 
           adaptive = res / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
@@ -99,11 +98,13 @@ logo = Image.open("file_000000003e0c81f4bac494e4d90087fa.png").convert("RGBA")  
 
           values = res / "values"
           values.mkdir(parents=True, exist_ok=True)
+
           color = '''<?xml version="1.0" encoding="utf-8"?>
           <resources>
               <color name="ic_launcher_background">#17304B</color>
           </resources>
           '''
+
           (values / "ic_launcher_background.xml").write_text(color)
           PY
 
