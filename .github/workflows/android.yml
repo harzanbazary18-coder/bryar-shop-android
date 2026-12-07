@@ -40,6 +40,78 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Install Pillow
+        run: python -m pip install Pillow
+
+      - name: Create Shop App Icon
+        run: |
+          test -f logo.png
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+
+          logo = Image.open("logo.png").convert("RGBA")
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192
+          }
+
+          def make_icon(size, padding):
+              canvas = Image.new("RGBA", (size, size), (23, 48, 75, 255))
+              img = logo.copy()
+              img.thumbnail((int(size * padding), int(size * padding)), Image.Resampling.LANCZOS)
+              x = (size - img.width) // 2
+              y = (size - img.height) // 2
+              canvas.alpha_composite(img, (x, y))
+              return canvas
+
+          res = Path("android/app/src/main/res")
+
+          for folder, size in sizes.items():
+              target = res / folder
+              target.mkdir(parents=True, exist_ok=True)
+              make_icon(size, 0.88).save(target / "ic_launcher.png")
+              make_icon(size, 0.88).save(target / "ic_launcher_round.png")
+
+          foreground_sizes = {
+              "mipmap-mdpi": 108,
+              "mipmap-hdpi": 162,
+              "mipmap-xhdpi": 216,
+              "mipmap-xxhdpi": 324,
+              "mipmap-xxxhdpi": 432
+          }
+
+          for folder, size in foreground_sizes.items():
+              target = res / folder
+              make_icon(size, 0.72).save(target / "ic_launcher_foreground.png")
+
+          adaptive = res / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+
+          xml = '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          '''
+
+          (adaptive / "ic_launcher.xml").write_text(xml)
+          (adaptive / "ic_launcher_round.xml").write_text(xml)
+
+          values = res / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          color = '''<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#17304B</color>
+          </resources>
+          '''
+          (values / "ic_launcher_background.xml").write_text(color)
+          PY
+
       - name: Build APK
         run: |
           cd android
@@ -51,4 +123,3 @@ jobs:
         with:
           name: Bryar-Shop-Android
           path: android/app/build/outputs/apk/debug/app-debug.apk
-
