@@ -22,31 +22,47 @@ if (window.Capacitor && window.Capacitor.isNativePlatform()) {
   document.body.appendChild(button);
 
   PushNotifications.addListener('registration', async (token) => {
-    console.log('FCM Token:', token.value);
-
     try {
+      const auth = firebase.auth();
+
+      if (!auth.currentUser) {
+        await auth.signInAnonymously();
+      }
+
+      const user = auth.currentUser;
+
       await firebase.firestore()
         .collection('pushTokens')
-        .doc(token.value)
+        .doc(user.uid)
         .set({
           token: token.value,
           platform: 'android',
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        }, { merge: true });
+
       button.textContent = 'ئاگادارکردنەوەکان چالاکن ✓';
+
     } catch (error) {
       console.error('Token save error:', error);
-      button.textContent = 'تۆمارکردنی ئاگادارکردنەوە سەرکەوتوو نەبوو';
+      button.textContent = 'هەڵە: ' + (error.code || error.message);
     }
   });
 
   PushNotifications.addListener('registrationError', (error) => {
     console.error('Push registration error:', error);
-    button.textContent = 'هەڵە لە چالاککردنی ئاگادارکردنەوە';
+    button.textContent = 'هەڵە لە تۆمارکردنی ئاگادارکردنەوە';
   });
 
   button.addEventListener('click', async () => {
     try {
+      button.textContent = 'چاوەڕێ بکە...';
+
+      const auth = firebase.auth();
+
+      if (!auth.currentUser) {
+        await auth.signInAnonymously();
+      }
+
       let permission = await PushNotifications.checkPermissions();
 
       if (permission.receive !== 'granted') {
@@ -59,9 +75,10 @@ if (window.Capacitor && window.Capacitor.isNativePlatform()) {
       } else {
         button.textContent = 'ڕێگەپێدان نەدرا';
       }
+
     } catch (error) {
       console.error(error);
-      button.textContent = 'دووبارە هەوڵ بدەرەوە';
+      button.textContent = 'هەڵە: ' + (error.code || error.message);
     }
   });
 }
