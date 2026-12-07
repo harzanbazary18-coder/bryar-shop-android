@@ -45,21 +45,16 @@ jobs:
 
       - name: Create Shop App Icon
         run: |
-          test -f logo.png
-          python - <<'PY'
+          test -f  file_000000003e0c81f4bac494e4d90087fa.png
+           python - <<'PY'
           from PIL import Image
           from pathlib import Path
-
-          logo = Image.open("logo.png").convert("RGBA")
-
-          sizes = {
+logo = Image.open("file_000000003e0c81f4bac494e4d90087fa.png").convert("RGBA")  sizes = {
               "mipmap-mdpi": 48,
               "mipmap-hdpi": 72,
               "mipmap-xhdpi": 96,
               "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192
-          }
-
+              "mipmap-xxxhdpi": 192}
           def make_icon(size, padding):
               canvas = Image.new("RGBA", (size, size), (23, 48, 75, 255))
               img = logo.copy()
