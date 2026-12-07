@@ -29,10 +29,26 @@ jobs:
       - name: Install packages
         run: npm install
 
-      - name: Prepare web files
+      - name: Prepare web files and bundle Push
         run: |
           mkdir -p www
           cp index.html www/index.html
+          npx esbuild push.js --bundle --format=iife --outfile=www/push.bundle.js
+          python - <<'PY'
+          from pathlib import Path
+
+          path = Path("www/index.html")
+          html = path.read_text(encoding="utf-8")
+
+          script = '<script src="push.bundle.js"></script>'
+
+          if script not in html:
+              if "</body>" not in html:
+                  raise RuntimeError("Closing body tag not found")
+              html = html.replace("</body>", script + "\n</body>")
+
+          path.write_text(html, encoding="utf-8")
+          PY
 
       - name: Create Android project
         run: npx cap add android
@@ -75,7 +91,10 @@ jobs:
           def make_icon(size, scale):
               canvas = Image.new("RGBA", (size, size), (23, 48, 75, 255))
               img = logo.copy()
-              img.thumbnail((int(size * scale), int(size * scale)), Image.Resampling.LANCZOS)
+              img.thumbnail(
+                  (int(size * scale), int(size * scale)),
+                  Image.Resampling.LANCZOS
+              )
               x = (size - img.width) // 2
               y = (size - img.height) // 2
               canvas.alpha_composite(img, (x, y))
